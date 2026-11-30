@@ -26,6 +26,11 @@ Les classes de données doivent avoir un constructeur vide parce que JAXB l'util
 
 Cela facilite la conversion entre XML et Java.
 
+![Capture 1 : serveur code-first lancé et WSDL généré (localhost:8080/bib/EmpruntService?wsdl)](captures/01-wsdl-codefirst-serveur.png)
+
+*Capture 1 : serveur code-first lancé et WSDL généré (localhost:8080/bib/EmpruntService?wsdl)*
+
+
 ---
 
 ## Étape 2 — Lire le WSDL généré
@@ -88,6 +93,11 @@ Exemple :
 
 Le préfixe est un nom choisi pour représenter l'espace de noms.
 
+
+![Capture 2 : requête et réponse emprunterLivre dans SoapUI](captures/02-soapui-emprunterLivre.png)
+
+*Capture 2 : requête et réponse emprunterLivre dans SoapUI*
+
 ### Question 5 : Dans l'onglet Raw, où voyez-vous HTTP, XML et SOAP ? Quel rôle joue chacun de ces standards, et quel rôle joue le WSDL ?
 
 **Réponse :**
@@ -108,6 +118,11 @@ Le préfixe est un nom choisi pour représenter l'espace de noms.
 La méthode POST est utilisée parce que le client envoie un message SOAP au serveur dans le corps de la requête HTTP.
 
 SOAP utilise généralement POST pour transmettre les enveloppes XML, même lorsque l'opération demandée consiste à lire une information.
+
+
+![Capture 3 : envoi de 01-emprunter.xml avec curl, réponse HTTP 200](captures/03-curl-emprunter-200.png)
+
+*Capture 3 : envoi de 01-emprunter.xml avec curl, réponse HTTP 200*
 
 ### Question 2 : Le bloc jeton du Header a-t-il empêché le traitement ? Pourquoi ?
 
@@ -163,6 +178,15 @@ Le service déclenche une exception déclarée `LivreIndisponibleException`.
 - Le faultcode est déterminé par JAX-WS lors de la génération de la Fault. Il faut relever sa valeur exacte dans la réponse reçue.
 - Code HTTP : généralement 500.
 
+
+![Capture 4 : cas 1, ISBN 978-2-10, Fault Client, HTTP 500](captures/04-fault-isbn-invalide.png)
+
+*Capture 4 : cas 1, ISBN 978-2-10, Fault Client, HTTP 500*
+
+![Capture 5 : cas 2, livre indisponible, Fault avec detail (isbn, retourPrevu), HTTP 500](captures/05-fault-livre-indisponible.png)
+
+*Capture 5 : cas 2, livre indisponible, Fault avec detail (isbn, retourPrevu), HTTP 500*
+
 ### Question 2 : Dans le cas 2, que contient detail ? Où sa structure est-elle décrite dans le WSDL ?
 
 **Réponse :**
@@ -191,6 +215,15 @@ J'aurais choisi une erreur de type Client, car le client demande un livre qui n'
 - Avec `mustUnderstand="1"`, le destinataire doit comprendre et traiter l'en-tête. S'il ne le comprend pas, il retourne une Fault MustUnderstand.
 - Avec `mustUnderstand="0"`, le traitement de l'en-tête n'est pas obligatoire. Le serveur peut l'ignorer.
 
+
+![Capture 6 : mustUnderstand="1" sur le bloc jeton, Fault MustUnderstand](captures/06-fault-mustunderstand.png)
+
+*Capture 6 : mustUnderstand="1" sur le bloc jeton, Fault MustUnderstand*
+
+![Capture 7 : rendreLivre avec un numéro invalide, Fault Client](captures/07-fault-rendreLivre-numero-invalide.png)
+
+*Capture 7 : rendreLivre avec un numéro invalide, Fault Client*
+
 ### Question 5 : Quelle différence voyez-vous entre votre Fault 1.2 et les Faults 1.1 reçues ?
 
 **Réponse :**
@@ -210,6 +243,11 @@ SOAP 1.2 utilise :
 - Detail
 
 SOAP 1.2 utilise également des sous-éléments comme Sender et Receiver pour préciser la catégorie de l'erreur.
+
+![Capture 8 : validation de 03-fault-sender-12.xml avec xmllint (aucune erreur)](captures/08-xmllint-fault-12.png)
+
+*Capture 8 : validation de 03-fault-sender-12.xml avec xmllint (aucune erreur)*
+
 
 ---
 
@@ -232,6 +270,11 @@ Le message de Fault est :
 L'action SOAP à envoyer est :
 
 `http://supnum.mr/bib/emprunterLivre`
+
+
+![Capture 9 : mvn generate-sources (BUILD SUCCESS) et classes générées par wsimport](captures/09-wsimport-arborescence.png)
+
+*Capture 9 : mvn generate-sources (BUILD SUCCESS) et classes générées par wsimport*
 
 ### Question 2 : Quelle est la signature de emprunterLivre dans EmpruntPortType ?
 
@@ -285,6 +328,15 @@ Le contrat original contient :
 
 Il faut comparer le WSDL publié avec le fichier original pour confirmer que ces éléments sont conservés.
 
+
+![Capture 10 : serveur contract-first lancé](captures/10-contractfirst-serveur.png)
+
+*Capture 10 : serveur contract-first lancé*
+
+![Capture 11 : WSDL publié avec le motif IsbnType et le type xs:date](captures/11-wsdl-contractfirst-publie.png)
+
+*Capture 11 : WSDL publié avec le motif IsbnType et le type xs:date*
+
 ### Question 2 : Avez-vous dû modifier 01-emprunter.xml pour qu'il fonctionne ici ? Pourquoi ?
 
 **Réponse :**
@@ -297,6 +349,15 @@ Dans le projet Contract-first, le WSDL définit une action SOAP précise :
 
 Le client doit donc envoyer cette valeur dans l'en-tête SOAPAction.
 
+
+![Capture 12 : 01-emprunter.xml avec SOAPAction, HTTP 200](captures/12-curl-soapaction-200.png)
+
+*Capture 12 : 01-emprunter.xml avec SOAPAction, HTTP 200*
+
+![Capture 13 : ISBN 978-2-10-074444-4, Fault livre indisponible](captures/13-contractfirst-livre-indisponible.png)
+
+*Capture 13 : ISBN 978-2-10-074444-4, Fault livre indisponible*
+
 ### Question 3 : Sans @SchemaValidation, l'ISBN 978-2-10 est-il refusé ? Et avec ? Quelle Fault obtenez-vous ?
 
 **Réponse :**
@@ -307,6 +368,11 @@ Avec `@SchemaValidation`, le message est validé selon le schéma du WSDL. L'ISB
 
 Une SOAP Fault de validation est alors retournée.
 
+
+![Capture 14 : avec @SchemaValidation, ISBN 978-2-10 rejeté (faultcode S:Client, motif non respecté)](captures/14-schemavalidation-fault.png)
+
+*Capture 14 : avec @SchemaValidation, ISBN 978-2-10 rejeté (faultcode S:Client, motif non respecté)*
+
 ### Question 4 : Retirez wsdlLocation de l'annotation et redémarrez : qu'est-ce qui change dans le WSDL publié ?
 
 **Réponse :**
@@ -316,6 +382,11 @@ Lorsque `wsdlLocation` est supprimé, le service ne référence plus expliciteme
 Le WSDL publié peut alors être généré à partir de l'interface Java et de ses annotations.
 
 Il faut comparer les deux WSDL pour observer les changements dans les types, les opérations et les éléments du contrat.
+
+![Capture 15 : WSDL publié sans wsdlLocation (schéma importé via ?xsd=1)](captures/15-wsdl-sans-wsdllocation.png)
+
+*Capture 15 : WSDL publié sans wsdlLocation (schéma importé via ?xsd=1)*
+
 
 ---
 
